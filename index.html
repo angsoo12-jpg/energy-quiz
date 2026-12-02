@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>에너지 지킴이 퀴즈</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sky1:#5ec8ff;--sky2:#c9f1ff;--sun:#ffd23f;--leaf:#3ccf6e;--leaf-d:#1f9e4d;
+  --ink:#1d2b4f;--card:#ffffff;--bad:#ff5d73;--night:#1b2350;--win:#ffe066;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:'Jua',system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%,#e8ffe9);min-height:100%;overflow-x:hidden;transition:background 1s}
+body.night{background:linear-gradient(180deg,#0f1638,#2b3a7a 70%,#3e4f8f)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:50}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 40px;position:relative;z-index:2}
+.screen{display:none;animation:pop .45s ease}
+.screen.on{display:block}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+.card{background:var(--card);border-radius:24px;padding:22px;box-shadow:0 10px 0 rgba(0,0,0,.08),0 18px 40px rgba(0,40,90,.18)}
+h1{font-size:clamp(30px,8vw,44px);margin:4px 0 6px;text-align:center;line-height:1.15;color:#fff;text-shadow:0 4px 0 #1f7fc4,0 8px 18px rgba(0,0,0,.2)}
+.sub{text-align:center;color:#fff;font-size:18px;margin:0 0 14px;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+.hero{display:flex;justify-content:center;align-items:flex-end;gap:14px;height:150px;margin:6px 0 10px}
+.sunbig{width:96px;height:96px;border-radius:50%;background:radial-gradient(circle,#fff6a8,var(--sun) 60%,#ffb703);box-shadow:0 0 0 12px rgba(255,210,63,.35),0 0 50px 20px rgba(255,210,63,.5);animation:glow 2.4s ease-in-out infinite;align-self:center}
+@keyframes glow{50%{box-shadow:0 0 0 20px rgba(255,210,63,.25),0 0 70px 30px rgba(255,210,63,.6)}}
+.turbine{position:relative;width:70px;height:140px}
+.turbine .pole{position:absolute;left:33px;top:36px;width:5px;height:104px;background:#f4f7fb;border-radius:3px;box-shadow:inset -2px 0 0 #cfd8e6}
+.turbine .rotor{position:absolute;left:0;top:0;width:72px;height:72px;animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+label{display:block;font-size:18px;margin:6px 0}
+input[type=text]{width:100%;font:inherit;font-size:22px;padding:14px 16px;border-radius:16px;border:3px solid #cfe6ff;outline:none;text-align:center}
+input[type=text]:focus{border-color:var(--sky1)}
+.btn{display:block;width:100%;font:inherit;font-size:24px;padding:16px;border:0;border-radius:18px;color:#fff;background:var(--leaf);box-shadow:0 6px 0 var(--leaf-d);cursor:pointer;margin-top:14px;transition:transform .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--leaf-d)}
+.btn.blue{background:#3a9bff;box-shadow:0 6px 0 #1f6fc4}
+.btn.ghost{background:#eef5ff;color:var(--ink);box-shadow:0 6px 0 #cbdcf5}
+.hint{font-size:15px;color:#6b7896;text-align:center;margin-top:10px}
+.err{color:var(--bad);text-align:center;min-height:22px;margin-top:6px}
+/* game hud */
+.hud{display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:18px;margin-bottom:8px;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+.pill{background:rgba(255,255,255,.25);padding:6px 12px;border-radius:999px}
+.city{position:relative;height:96px;margin:0 0 10px;display:flex;align-items:flex-end;gap:4px;padding:0 4px}
+.bld{flex:1;background:#2c3768;border-radius:6px 6px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:6px 5px;align-content:start;transition:background .5s}
+.win{height:9px;border-radius:2px;background:#45528a;transition:background .4s,box-shadow .4s}
+.win.lit{background:var(--win);box-shadow:0 0 8px var(--win)}
+.meter{height:16px;background:rgba(255,255,255,.4);border-radius:99px;overflow:hidden;margin-bottom:12px}
+.meter i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--leaf),var(--sun));border-radius:99px;transition:width .1s linear}
+.meter i.low{background:linear-gradient(90deg,#ff8a5b,var(--bad))}
+.qno{font-size:16px;color:#3a9bff;margin-bottom:4px}
+.qemoji{font-size:54px;text-align:center;line-height:1;margin:4px 0 8px}
+.qtext{font-size:clamp(21px,5.4vw,26px);line-height:1.4;margin:0 0 14px;word-break:keep-all}
+.opts{display:grid;gap:10px}
+.opts.ox{grid-template-columns:1fr 1fr}
+.opt{font:inherit;font-size:20px;text-align:left;padding:14px 16px;border-radius:16px;border:3px solid #dbe9ff;background:#f6faff;cursor:pointer;color:var(--ink);display:flex;gap:10px;align-items:center;word-break:keep-all;transition:transform .1s}
+.opt:active{transform:scale(.97)}
+.opt b{flex:none;width:32px;height:32px;border-radius:50%;background:#3a9bff;color:#fff;display:grid;place-items:center;font-weight:normal}
+.opts.ox .opt{justify-content:center;font-size:56px;padding:18px 8px}
+.opt.right{background:#dbffe6;border-color:var(--leaf);animation:bounce .5s}
+.opt.wrong{background:#ffe1e6;border-color:var(--bad);animation:shake .45s}
+.opt.dim{opacity:.45}
+@keyframes bounce{40%{transform:scale(1.06)}}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.explain{margin-top:14px;padding:14px;border-radius:16px;background:#fff8d6;font-size:18px;line-height:1.5;display:none;word-break:keep-all}
+.explain.on{display:block;animation:pop .35s}
+.banner{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(0);z-index:60;font-size:clamp(40px,12vw,72px);color:#fff;white-space:nowrap;text-shadow:0 5px 0 rgba(0,0,0,.25);pointer-events:none}
+.banner.go{animation:banner 1s ease forwards}
+@keyframes banner{0%{transform:translate(-50%,-50%) scale(0) rotate(-12deg)}25%{transform:translate(-50%,-50%) scale(1.15) rotate(3deg)}45%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%) scale(1)}}
+.combo{position:fixed;right:14px;top:14px;z-index:40;background:linear-gradient(135deg,#ff7a18,#ffb800);color:#fff;font-size:20px;padding:8px 14px;border-radius:999px;box-shadow:0 6px 18px rgba(255,120,0,.4);transform:scale(0);transition:transform .25s}
+.combo.on{transform:scale(1)}
+.plus{position:fixed;z-index:61;font-size:30px;color:#fff;text-shadow:0 3px 0 #1f9e4d;pointer-events:none;animation:up 1s ease forwards}
+@keyframes up{to{transform:translateY(-80px);opacity:0}}
+/* result */
+.trophy{font-size:90px;text-align:center;line-height:1;animation:float 2s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-10px)}}
+.title{text-align:center;font-size:30px;margin:6px 0}
+.big{text-align:center;font-size:56px;color:#3a9bff;margin:4px 0}
+.stats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+.stats span{background:#eef5ff;border-radius:999px;padding:6px 12px;font-size:17px}
+.myrank{text-align:center;font-size:22px;margin:12px 0 2px;padding:12px;border-radius:16px;background:linear-gradient(135deg,#fff3b0,#ffd23f)}
+.tabs{display:flex;gap:8px;margin:12px 0 8px}
+.tabs button{flex:1;font:inherit;font-size:18px;padding:10px;border:0;border-radius:14px;background:#eef5ff;color:var(--ink);cursor:pointer}
+.tabs button.on{background:#3a9bff;color:#fff}
+.board{list-style:none;margin:0;padding:0}
+.board li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;margin-bottom:6px;background:#f6faff;font-size:19px}
+.board li.me{background:#fff3b0;outline:3px solid var(--sun);animation:bounce .6s}
+.board .rk{width:38px;text-align:center;font-size:22px;flex:none}
+.board .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board .sc{color:#3a9bff}
+.board .ct{font-size:14px;color:#6b7896;width:52px;text-align:right}
+.empty{text-align:center;color:#6b7896;padding:20px}
+.lbhead{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+.lbhead h2{margin:0;font-size:24px;font-weight:normal}
+.refresh{font:inherit;font-size:16px;border:0;background:#eef5ff;border-radius:12px;padding:8px 12px;cursor:pointer;color:var(--ink)}
+.review{margin-top:14px}
+.review summary{cursor:pointer;font-size:18px;padding:8px 0}
+.review div{font-size:16px;padding:8px 10px;border-bottom:1px dashed #dbe9ff;line-height:1.45;word-break:keep-all}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div class="banner" id="banner"></div>
+<div class="combo" id="combo"></div>
+
+<div class="wrap">
+  <!-- 시작 -->
+  <section class="screen on" id="s-start">
+    <h1>⚡ 에너지 지킴이 퀴즈 ⚡</h1>
+    <p class="sub">문제를 맞힐 때마다 어두운 도시에 불이 켜져요!</p>
+    <div class="hero">
+      <div class="turbine"><svg class="rotor" viewBox="-36 -36 72 72"><g fill="#fff" stroke="#cfd8e6" stroke-width="1"><path d="M0 0 L-4 -34 Q0 -36 4 -34Z"/><path d="M0 0 L-4 -34 Q0 -36 4 -34Z" transform="rotate(120)"/><path d="M0 0 L-4 -34 Q0 -36 4 -34Z" transform="rotate(240)"/></g><circle r="5" fill="#9fb3cc"/></svg><div class="pole"></div></div>
+      <div class="sunbig"></div>
+      <div class="turbine"><svg class="rotor" style="animation-duration:2.2s" viewBox="-36 -36 72 72"><g fill="#fff" stroke="#cfd8e6" stroke-width="1"><path d="M0 0 L-4 -34 Q0 -36 4 -34Z"/><path d="M0 0 L-4 -34 Q0 -36 4 -34Z" transform="rotate(120)"/><path d="M0 0 L-4 -34 Q0 -36 4 -34Z" transform="rotate(240)"/></g><circle r="5" fill="#9fb3cc"/></svg><div class="pole"></div></div>
+    </div>
+    <div class="card">
+      <label for="nick">내 별명 (최대 8글자)</label>
+      <input type="text" id="nick" maxlength="8" placeholder="예: 햇빛전사" autocomplete="off">
+      <div class="err" id="nickErr"></div>
+      <button class="btn" id="startBtn">🚀 시작하기!</button>
+      <button class="btn ghost" id="boardBtn">🏆 순위표만 보기</button>
+      <p class="hint">30문제 · 문제당 20초 · 빨리 맞히고 연속으로 맞히면 보너스 점수!</p>
+    </div>
+  </section>
+
+  <!-- 게임 -->
+  <section class="screen" id="s-game">
+    <div class="hud"><span class="pill" id="hudNo">1 / 30</span><span class="pill">⭐ <span id="hudScore">0</span>점</span></div>
+    <div class="city" id="city"></div>
+    <div class="meter"><i id="timer"></i></div>
+    <div class="card">
+      <div class="qno" id="qno"></div>
+      <div class="qemoji" id="qemoji"></div>
+      <p class="qtext" id="qtext"></p>
+      <div class="opts" id="opts"></div>
+      <div class="explain" id="explain"></div>
+      <button class="btn blue" id="nextBtn" style="display:none">다음 문제 ▶</button>
+    </div>
+  </section>
+
+  <!-- 결과 -->
+  <section class="screen" id="s-result">
+    <div class="card">
+      <div class="trophy" id="rTrophy">🏆</div>
+      <div class="title" id="rTitle"></div>
+      <div class="big"><span id="rScore">0</span>점</div>
+      <div class="stats" id="rStats"></div>
+      <div class="myrank" id="rRank">순위 확인 중... ⏳</div>
+      <div class="lbhead"><h2>🏆 순위표</h2><button class="refresh" id="refreshBtn">🔄 새로고침</button></div>
+      <div class="tabs"><button class="on" data-range="today">오늘</button><button data-range="all">전체</button></div>
+      <ol class="board" id="board"></ol>
+      <details class="review"><summary>📝 틀린 문제 다시 보기</summary><div id="review"></div></details>
+      <button class="btn" id="againBtn">🔁 다시 도전하기</button>
+    </div>
+  </section>
+</div>
+
+<script>
+// ===== 설정 =====
+const TOPIC = 'energyquiz-97gtezju1q';
+const NTFY = 'https://ntfy.sh/' + TOPIC;
+const ARCHIVE = 'https://raw.githubusercontent.com/angsoo12-jpg/energy-quiz/main/scores.json';
+const TIME = 20;
+
+// ===== 문제 (a: 정답 번호, 0부터) =====
+const Q = [
+ {e:'☀️',q:'다음 중 재생에너지가 <u>아닌</u> 것은?',o:['태양광','풍력','석탄','지열'],a:2,x:'석탄은 아주 오래전 식물이 땅속에 묻혀 만들어진 화석 연료예요. 한번 쓰면 다시 만들어지기까지 수백만 년이 걸려요.'},
+ {e:'🔆',q:'태양광 발전은 햇빛의 어떤 에너지를 전기로 바꿀까요?',o:['빛 에너지','소리 에너지','바람 에너지','땅속 열에너지'],a:0,x:'태양 전지판은 햇빛(빛 에너지)을 받아 바로 전기를 만들어요.'},
+ {e:'🌬️',q:'풍력 발전기의 커다란 날개를 돌리는 것은 무엇일까요?',o:['물','바람','햇빛','전기'],a:1,x:'바람이 날개를 돌리면 안에 있는 발전기가 돌면서 전기가 만들어져요.'},
+ {e:'⛽',q:'석유, 석탄, 천연가스처럼 아주 오래전 생물이 땅속에서 변해 만들어진 연료를 무엇이라고 할까요?',o:['바이오 연료','수소 연료','화석 연료','핵연료'],a:2,x:'화석처럼 오래전 생물에서 만들어져서 \'화석 연료\'라고 불러요.'},
+ {e:'⏳',q:'화석 연료는 다시 만들어지는 데 아주 오랜 시간이 걸려서, 계속 쓰면 언젠가 바닥날 수 있다.',o:['⭕','❌'],a:0,ox:1,x:'맞아요! 그래서 바닥나지 않는 재생에너지가 중요해요.'},
+ {e:'🌡️',q:'화석 연료를 태울 때 많이 나와서 지구를 뜨겁게 만드는(지구온난화) 대표적인 기체는?',o:['산소','질소','이산화탄소','헬륨'],a:2,x:'이산화탄소는 지구를 이불처럼 덮어 열이 빠져나가지 못하게 해요. 이런 기체를 온실가스라고 해요.'},
+ {e:'💧',q:'댐에 모인 물이 높은 곳에서 떨어지는 힘으로 전기를 만드는 발전은?',o:['수력 발전','화력 발전','풍력 발전','태양열 발전'],a:0,x:'떨어지는 물이 물레방아처럼 터빈을 돌려서 전기를 만들어요.'},
+ {e:'🌋',q:'땅속 깊은 곳의 뜨거운 열을 이용하는 에너지는?',o:['조력 에너지','지열 에너지','풍력 에너지','바이오 에너지'],a:1,x:'땅속은 깊이 들어갈수록 뜨거워요. 이 열로 난방을 하거나 전기를 만들 수 있어요.'},
+ {e:'🌊',q:'바닷물이 들어오고 나가는 밀물과 썰물의 차이를 이용하는 발전은?',o:['파력 발전','조력 발전','수력 발전','지열 발전'],a:1,x:'우리나라 경기도의 시화호 조력발전소는 세계에서 손꼽히게 큰 조력발전소예요!'},
+ {e:'💡',q:'아무도 없는 교실의 전등을 끄는 것은 에너지를 아끼는 좋은 습관이다.',o:['⭕','❌'],a:0,ox:1,x:'작은 습관이 모이면 큰 에너지를 아낄 수 있어요. 마지막으로 나가는 사람이 불 끄기!'},
+ {e:'🧊',q:'냉장고 문을 자주, 오래 열어 두면 어떻게 될까요?',o:['전기를 더 많이 쓴다','전기를 덜 쓴다','아무 변화가 없다','냉장고가 더 차가워진다'],a:0,x:'따뜻한 공기가 들어가면 냉장고가 다시 차갑게 만들려고 전기를 더 많이 써요.'},
+ {e:'🏷️',q:'가전제품에 붙어 있는 \'에너지소비효율 1등급\'은 무슨 뜻일까요?',o:['가장 비싼 제품','가장 큰 제품','에너지를 가장 적게 쓰는 제품','가장 오래된 제품'],a:2,x:'1등급에 가까울수록 같은 일을 하면서 에너지를 적게 써요.'},
+ {e:'🔌',q:'전원을 끈 상태에서도 플러그를 꽂아 두기만 하면 새어 나가는 전기를 무엇이라고 할까요?',o:['정전기','대기전력','번개','태양전기'],a:1,x:'대기전력을 막으려면 안 쓰는 플러그를 뽑거나 멀티탭 스위치를 꺼요.'},
+ {e:'💡',q:'옛날 백열전구가 LED 전구보다 전기를 더 적게 쓴다.',o:['⭕','❌'],a:1,ox:1,x:'반대예요! LED 전구는 백열전구보다 훨씬 적은 전기로 밝은 빛을 내고, 더 오래 써요.'},
+ {e:'🥵',q:'여름철 에어컨을 켤 때 에너지를 아끼기 위해 권장하는 실내 온도는?',o:['18℃','22℃','26℃','30℃'],a:2,x:'여름철 실내 권장 온도는 26℃ 정도예요. 선풍기를 함께 쓰면 더 시원해요.'},
+ {e:'🥶',q:'겨울철 난방을 할 때 권장하는 실내 온도는?',o:['14℃','20℃','26℃','30℃'],a:1,x:'겨울에는 20℃ 정도가 알맞아요. 내복을 입으면 체온이 쑥 올라가요!'},
+ {e:'🚲',q:'가까운 학원에 갈 때 이산화탄소를 가장 적게 내뿜는 방법은?',o:['자가용 타기','택시 타기','걷거나 자전거 타기','오토바이 타기'],a:2,x:'걷기와 자전거는 연료를 쓰지 않아서 탄소가 거의 나오지 않고, 건강에도 좋아요.'},
+ {e:'🧭',q:'우리나라에서 태양광 패널을 달 때 햇빛을 가장 많이 받는 방향은?',o:['동쪽','서쪽','남쪽','북쪽'],a:2,x:'우리나라는 북반구에 있어서 해가 남쪽 하늘을 지나가요. 그래서 남쪽을 향하게 설치해요.'},
+ {e:'🐄',q:'가축 분뇨, 음식물 쓰레기, 나무 같은 생물에서 얻는 에너지는?',o:['바이오 에너지','핵에너지','지열 에너지','조력 에너지'],a:0,x:'바이오(bio)는 \'생물\'이라는 뜻이에요. 쓰레기가 에너지로 변신!'},
+ {e:'🫧',q:'태우면 물만 나와서 깨끗한 에너지로 주목받는, 수소차의 연료는?',o:['석유','수소','석탄','천연가스'],a:1,x:'수소는 산소와 만나 전기를 만들고, 그 결과 물이 나와요.'},
+ {e:'🚗',q:'전기자동차의 좋은 점으로 알맞은 것은?',o:['달릴 때 배기가스가 나오지 않는다','충전이 필요 없다','바퀴가 없다','하늘을 날 수 있다'],a:0,x:'전기차는 배터리의 전기로 달려서 달리는 동안 매연이 나오지 않아요.'},
+ {e:'🔋',q:'낮에 태양광으로 만든 전기를 밤에도 쓰려면 무엇이 필요할까요?',o:['선풍기','에너지 저장 장치(배터리)','전구','온도계'],a:1,x:'남는 전기를 배터리(ESS, 에너지 저장 장치)에 모아 두었다가 필요할 때 꺼내 써요.'},
+ {e:'🌍',q:'지구온난화 때문에 생기는 일이 <u>아닌</u> 것은?',o:['빙하가 녹는다','바닷물 높이가 올라간다','폭염이 늘어난다','공룡이 다시 나타난다'],a:3,x:'공룡은 돌아오지 않아요 🦖 하지만 북극곰의 집인 빙하는 정말로 녹고 있어요.'},
+ {e:'⚖️',q:'\'탄소중립\'은 어떤 뜻일까요?',o:['탄소를 2배로 늘리기','내보낸 탄소만큼 줄이거나 흡수해서 실제 배출을 0으로 만들기','탄소를 모두 땅에 버리기','숯을 많이 사용하기'],a:1,x:'나무를 심고 재생에너지를 쓰는 등 배출과 흡수를 맞춰 \'0\'을 만드는 거예요.'},
+ {e:'🎯',q:'우리나라가 탄소중립을 이루겠다고 목표로 정한 해는?',o:['2030년','2040년','2050년','2100년'],a:2,x:'우리나라는 2050년까지 탄소중립을 이루겠다고 약속했어요. 그때 여러분은 30대!'},
+ {e:'⛅',q:'태양광·풍력 같은 재생에너지는 날씨에 따라 만드는 전기의 양이 달라질 수 있다.',o:['⭕','❌'],a:0,ox:1,x:'흐린 날엔 태양광, 바람이 약한 날엔 풍력 발전량이 줄어요. 그래서 저장 장치가 중요해요.'},
+ {e:'🙅',q:'에너지를 아끼는 생활 습관이 <u>아닌</u> 것은?',o:['가까운 층은 계단 이용하기','다 쓴 충전기 뽑기','창문을 활짝 열고 에어컨 켜기','양치할 때 컵 사용하기'],a:2,x:'창문을 열고 에어컨을 켜면 시원한 공기가 다 빠져나가서 전기가 낭비돼요.'},
+ {e:'♻️',q:'물건을 아껴 쓰고 재활용하는 것도 에너지를 아끼는 데 도움이 된다.',o:['⭕','❌'],a:0,ox:1,x:'새 물건을 만드는 데에도 많은 에너지가 들어요. 재활용하면 그 에너지를 아낄 수 있어요.'},
+ {e:'🚿',q:'햇빛의 \'열\'을 모아 물을 데우는 장치는?',o:['태양열 온수기','풍력 발전기','전기 히터','가스레인지'],a:0,x:'태양\'광\'은 빛으로 전기를, 태양\'열\'은 열을 모아 물을 데우거나 난방을 해요.'},
+ {e:'🌙',q:'세계 여러 나라 사람들이 매년 3월, 정해진 시간에 함께 1시간 동안 하는 환경 행사 \'어스 아워(지구촌 전등 끄기)\'에서는 무엇을 할까요?',o:['전등 끄기','나무 베기','자동차 경주','불꽃놀이'],a:0,x:'전 세계가 함께 1시간 불을 끄며 지구를 생각하는 날이에요. 우리도 함께해 봐요!'}
+];
+
+// ===== 도구 =====
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
+function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.remove('on')); $(id).classList.add('on'); window.scrollTo(0,0); }
+
+// ===== 소리 =====
+let AC;
+function beep(notes, type='sine', vol=.15){
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    let t = AC.currentTime;
+    notes.forEach(([f,d]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d); t += d * .8; });
+  } catch(e){}
+}
+const sGood = () => beep([[660,.12],[880,.12],[1320,.25]], 'triangle');
+const sBad = () => beep([[220,.18],[160,.3]], 'sawtooth', .08);
+const sTick = () => beep([[1000,.05]], 'square', .04);
+const sWin = () => beep([[523,.15],[659,.15],[784,.15],[1047,.4],[784,.12],[1047,.5]], 'triangle');
+
+// ===== 폭죽 =====
+const cv = $('#fx'), cx = cv.getContext('2d'); let parts = [];
+function fit(){ cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); }
+addEventListener('resize', fit); fit();
+const COLORS = ['#ffd23f','#3ccf6e','#3a9bff','#ff5d73','#b05cff','#ff9f1c'];
+function burst(x, y, n=60, emojis){
+  for (let i = 0; i < n; i++){ const a = Math.random() * Math.PI * 2, s = 3 + Math.random() * 7;
+    parts.push({x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s - 4, r: 4 + Math.random()*5, c: COLORS[i % COLORS.length], life: 70 + Math.random()*40, rot: Math.random()*6, em: emojis && Math.random() < .35 ? emojis[i % emojis.length] : null}); }
+  kick();
+}
+function rain(n=150){ for (let i = 0; i < n; i++) parts.push({x: Math.random()*innerWidth, y: -20 - Math.random()*innerHeight, vx: (Math.random()-.5)*2, vy: 2 + Math.random()*3, r: 4+Math.random()*5, c: COLORS[i%COLORS.length], life: 260, rot: Math.random()*6, em: Math.random()<.2 ? ['⚡','☀️','🌱','💡'][i%4] : null}); kick(); }
+let looping = false;
+function kick(){ if (!looping){ looping = true; requestAnimationFrame(loop); } }
+function loop(){
+  cx.clearRect(0,0,innerWidth,innerHeight);
+  parts = parts.filter(p => p.life-- > 0 && p.y < innerHeight + 40);
+  for (const p of parts){ p.x += p.vx; p.y += p.vy; p.vy += .18; p.vx *= .99; p.rot += .15;
+    cx.save(); cx.globalAlpha = Math.min(1, p.life/30); cx.translate(p.x,p.y); cx.rotate(p.rot);
+    if (p.em){ cx.font = '22px serif'; cx.fillText(p.em, -11, 8); } else { cx.fillStyle = p.c; cx.fillRect(-p.r/2, -p.r/2, p.r, p.r*1.6); }
+    cx.restore(); }
+  if (parts.length) requestAnimationFrame(loop); else { looping = false; cx.clearRect(0,0,innerWidth,innerHeight); }
+}
+function banner(text){ const b = $('#banner'); b.textContent = text; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
+function plus(text, x, y){ const d = document.createElement('div'); d.className = 'plus'; d.textContent = text; d.style.left = (x - 30) + 'px'; d.style.top = (y - 30) + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 1000); }
+
+// ===== 도시 =====
+function buildCity(){
+  const c = $('#city'); c.innerHTML = '';
+  const hs = [70, 92, 60, 84, 96, 66, 88];
+  const per = [4, 6, 4, 4, 6, 2, 4]; // 합계 30
+  hs.forEach((h, i) => { const b = document.createElement('div'); b.className = 'bld'; b.style.height = h + 'px';
+    for (let k = 0; k < per[i]; k++){ const w = document.createElement('div'); w.className = 'win'; b.appendChild(w); } c.appendChild(b); });
+  winOrder = shuffle([...c.querySelectorAll('.win')]);
+}
+let winOrder = [];
+
+// ===== 게임 =====
+let nick = '', order = [], idx = 0, score = 0, correct = 0, combo = 0, maxCombo = 0, timerId = null, left = TIME, locked = false, wrongs = [], startedAt = 0;
+
+$('#nick').value = store.get('eq_nick') || '';
+const BAD = ['시발','씨발','병신','개새','좆','fuck','섹스','지랄','븅신','ㅅㅂ','ㅂㅅ','미친'];
+$('#startBtn').onclick = () => {
+  const n = $('#nick').value.trim().replace(/\s+/g, ' ');
+  if (!n){ $('#nickErr').textContent = '별명을 입력해 주세요!'; return; }
+  if (BAD.some(b => n.toLowerCase().includes(b))){ $('#nickErr').textContent = '바르고 고운 별명을 써 주세요 🙂'; return; }
+  nick = n; store.set('eq_nick', n); $('#nickErr').textContent = '';
+  beep([[440,.08]]); start();
+};
+$('#nick').addEventListener('keydown', e => { if (e.key === 'Enter') $('#startBtn').click(); });
+$('#boardBtn').onclick = () => { show('#s-result'); $('#rTrophy').textContent = '🏆'; $('#rTitle').textContent = '에너지 지킴이 순위표'; $('#rScore').parentElement.style.display = 'none'; $('#rStats').innerHTML = ''; $('#rRank').style.display = 'none'; document.querySelector('.review').style.display = 'none'; $('#againBtn').textContent = '🚀 퀴즈 풀러 가기'; loadBoard(); };
+$('#againBtn').onclick = () => { $('#rScore').parentElement.style.display = ''; $('#rRank').style.display = ''; document.querySelector('.review').style.display = ''; $('#againBtn').textContent = '🔁 다시 도전하기'; show('#s-start'); };
+
+function start(){
+  order = shuffle(Q.map((q, i) => i)); idx = 0; score = 0; correct = 0; combo = 0; maxCombo = 0; wrongs = []; startedAt = Date.now();
+  document.body.classList.add('night'); buildCity(); $('#hudScore').textContent = 0;
+  show('#s-game'); ask();
+}
+
+function ask(){
+  locked = false; const q = Q[order[idx]];
+  $('#hudNo').textContent = (idx + 1) + ' / ' + Q.length;
+  $('#qno').textContent = 'Q' + (idx + 1) + (q.ox ? ' · O/X 퀴즈' : '');
+  $('#qemoji').textContent = q.e; $('#qtext').innerHTML = q.q;
+  $('#explain').className = 'explain'; $('#nextBtn').style.display = 'none';
+  const box = $('#opts'); box.innerHTML = ''; box.className = 'opts' + (q.ox ? ' ox' : '');
+  const idxs = q.ox ? [0,1] : shuffle([0,1,2,3]);
+  idxs.forEach((oi, k) => { const b = document.createElement('button'); b.className = 'opt'; b.dataset.oi = oi;
+    b.innerHTML = q.ox ? q.o[oi] : '<b>' + (k + 1) + '</b><span>' + esc(q.o[oi]) + '</span>';
+    b.onclick = e => answer(oi, b, e); box.appendChild(b); });
+  left = TIME; tick(); clearInterval(timerId);
+  timerId = setInterval(() => { left -= .1; tick(); if (left <= 0) answer(-1, null); }, 100);
+}
+function tick(){ const t = $('#timer'); t.style.width = Math.max(0, left / TIME * 100) + '%'; t.classList.toggle('low', left < 5);
+  if (left < 5 && left > 0 && Math.abs(left - Math.round(left)) < .05) sTick(); }
+
+function answer(oi, btn, ev){
+  if (locked) return; locked = true; clearInterval(timerId);
+  const q = Q[order[idx]], ok = oi === q.a;
+  document.querySelectorAll('.opt').forEach(b => { const v = +b.dataset.oi; if (v === q.a) b.classList.add('right'); else if (b === btn) b.classList.add('wrong'); else b.classList.add('dim'); });
+  const rect = (btn || $('#qtext')).getBoundingClientRect(); const px = ev ? ev.clientX : rect.left + rect.width/2, py = ev ? ev.clientY : rect.top + rect.height/2;
+  if (ok){
+    combo++; correct++; maxCombo = Math.max(maxCombo, combo);
+    const gain = 100 + Math.round(Math.max(0, left) / TIME * 50) + Math.min(combo - 1, 5) * 10;
+    score += gain; $('#hudScore').textContent = score;
+    sGood(); burst(px, py, combo >= 3 ? 90 : 50, ['⚡','✨','🌱']); plus('+' + gain, px, py);
+    const w = winOrder[correct - 1]; if (w) w.classList.add('lit');
+    const msgs = ['딩동댕! 🎉','정답! ⚡','최고야! 🌟','천재다! 🧠','완벽해! 💯'];
+    if (combo >= 3) banner('🔥 ' + combo + '연속 정답!'); else banner(msgs[Math.random() * msgs.length | 0]);
+    if (navigator.vibrate) navigator.vibrate(40);
+  } else {
+    combo = 0; wrongs.push(order[idx]); sBad(); banner(oi === -1 ? '⏰ 시간 초과!' : '앗, 아쉬워! 💦');
+    if (navigator.vibrate) navigator.vibrate([80,60,80]);
+  }
+  const cb = $('#combo'); cb.textContent = '🔥 ' + combo + ' 콤보'; cb.classList.toggle('on', combo >= 2);
+  $('#explain').innerHTML = (ok ? '✅ <b>정답!</b> ' : '💡 <b>정답: ' + esc(q.ox ? (q.a === 0 ? 'O' : 'X') : q.o[q.a]) + '</b><br>') + esc(q.x);
+  $('#explain').className = 'explain on';
+  const nb = $('#nextBtn'); nb.style.display = 'block'; nb.textContent = idx === Q.length - 1 ? '결과 보기 🏆' : '다음 문제 ▶';
+  nb.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+}
+$('#nextBtn').onclick = () => { idx++; if (idx < Q.length) ask(); else finish(); };
+
+// ===== 결과 =====
+let myId = null, range = 'today', lastRows = [];
+function rankTitle(c){
+  if (c === 30) return ['👑', '전설의 에너지 마스터!'];
+  if (c >= 27) return ['🏆', '에너지 박사님!'];
+  if (c >= 22) return ['🥇', '에너지 지킴이 대장!'];
+  if (c >= 15) return ['🌱', '에너지 지킴이 새싹!'];
+  return ['💪', '다시 도전하면 더 잘할 수 있어!'];
+}
+async function finish(){
+  clearInterval(timerId); $('#combo').classList.remove('on'); document.body.classList.remove('night');
+  const [tr, ti] = rankTitle(correct);
+  $('#rTrophy').textContent = tr; $('#rTitle').textContent = nick + ' — ' + ti;
+  $('#rStats').innerHTML = '<span>✅ ' + correct + ' / 30 정답</span><span>🔥 최대 ' + maxCombo + '콤보</span><span>💡 불 켠 창문 ' + correct + '개</span>';
+  $('#review').innerHTML = wrongs.length ? wrongs.map(i => { const q = Q[i]; return '<div>' + q.e + ' ' + q.q + '<br><b>정답: ' + esc(q.ox ? (q.a === 0 ? 'O' : 'X') : q.o[q.a]) + '</b></div>'; }).join('') : '<div>틀린 문제가 없어요! 🎉</div>';
+  show('#s-result');
+  // 점수 올라가는 효과
+  const el = $('#rScore'), t0 = performance.now();
+  (function up(t){ const p = Math.min(1, (t - t0) / 1500); el.textContent = Math.round(score * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(up); })(t0);
+  sWin(); rain(correct >= 22 ? 220 : 120);
+  myId = null;
+  const rec = {n: nick, s: score, c: correct, m: maxCombo, t: Date.now(), dur: Math.round((Date.now() - startedAt) / 1000)};
+  try {
+    const r = await fetch(NTFY, {method: 'POST', body: JSON.stringify(rec)});
+    const j = await r.json(); myId = j.id;
+  } catch(e){}
+  if (!myId){ myId = 'local-' + Date.now(); }
+  pending = {id: myId, ...rec};
+  loadBoard();
+}
+let pending = null;
+
+function valid(r){ return r && typeof r.n === 'string' && r.n.length >= 1 && r.n.length <= 8 && Number.isFinite(r.s) && r.s >= 0 && r.s <= 6000 && Number.isFinite(r.c) && r.c >= 0 && r.c <= 30 && Number.isFinite(r.t); }
+async function fetchAll(){
+  const map = new Map();
+  const add = r => { if (valid(r) && r.id) map.set(r.id, r); };
+  await Promise.all([
+    fetch(ARCHIVE + '?v=' + Math.floor(Date.now() / 60000), {cache: 'no-store'}).then(r => r.ok ? r.json() : []).then(a => Array.isArray(a) && a.forEach(add)).catch(() => {}),
+    fetch(NTFY + '/json?poll=1&since=all').then(r => r.ok ? r.text() : '').then(txt => txt.split('\n').forEach(line => { try { const m = JSON.parse(line); if (m.event === 'message'){ const r = JSON.parse(m.message); r.id = m.id; if (!r.t) r.t = m.time * 1000; add(r); } } catch(e){} })).catch(() => {})
+  ]);
+  if (pending && !map.has(pending.id)) add(pending);
+  return [...map.values()];
+}
+function dayKey(ts){ const d = new Date(ts); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
+async function loadBoard(){
+  $('#board').innerHTML = '<li class="empty" style="display:block">불러오는 중... ⏳</li>';
+  lastRows = await fetchAll(); render();
+}
+function render(){
+  let rows = lastRows;
+  if (range === 'today'){ const k = dayKey(Date.now()); rows = rows.filter(r => dayKey(r.t) === k); }
+  // 별명마다 가장 높은 점수만 (내 이번 기록은 항상 포함)
+  const best = new Map();
+  for (const r of rows){ const key = r.n.toLowerCase(); const b = best.get(key);
+    if (!b || r.s > b.s || (r.s === b.s && r.id === myId)) best.set(key, r); }
+  if (myId){ const mine = rows.find(r => r.id === myId); if (mine){ const key = mine.n.toLowerCase(); if (best.get(key).s <= mine.s) best.set(key, mine); } }
+  const list = [...best.values()].sort((a, b) => b.s - a.s || b.c - a.c || a.t - b.t);
+  const board = $('#board');
+  if (!list.length){ board.innerHTML = '<li class="empty" style="display:block">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요! 🚀</li>'; }
+  else {
+    const medal = i => ['🥇','🥈','🥉'][i] || (i + 1);
+    let html = '', myPos = -1;
+    list.forEach((r, i) => { const me = r.id === myId; if (me) myPos = i;
+      if (i < 30 || me) html += '<li class="' + (me ? 'me' : '') + '"><span class="rk">' + medal(i) + '</span><span class="nm">' + esc(r.n) + (me ? ' (나)' : '') + '</span><span class="sc">' + r.s + '점</span><span class="ct">' + r.c + '/30</span></li>'; });
+    board.innerHTML = html;
+    if (myId && $('#rRank').style.display !== 'none'){
+      const mine = lastRows.find(r => r.id === myId);
+      if (myPos >= 0) $('#rRank').innerHTML = '🎉 ' + (range === 'today' ? '오늘' : '전체') + ' <b>' + list.length + '명</b> 중 <b style="font-size:30px;color:#e85d04">' + (myPos + 1) + '등</b>!';
+      else if (mine){ const nb = best.get(mine.n.toLowerCase()); const p = list.indexOf(nb); $('#rRank').innerHTML = '이번 점수보다 예전 최고 점수(' + nb.s + '점)가 더 높아요! 최고 기록 순위: <b>' + (p + 1) + '등</b>'; }
+      if (myPos >= 0 && myPos < 3){ setTimeout(() => burst(innerWidth / 2, innerHeight / 3, 120, ['🏆','⭐','⚡']), 600); }
+    }
+  }
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('on')); b.classList.add('on'); range = b.dataset.range; render(); });
+$('#refreshBtn').onclick = loadBoard;
+// 순위표 화면에 있을 때 50~70초마다 자동 새로고침
+setInterval(() => { if ($('#s-result').classList.contains('on') && !document.hidden) loadBoard(); }, 50000 + Math.random() * 20000);
+</script>
+</body>
+</html>
